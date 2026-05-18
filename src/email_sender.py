@@ -8,8 +8,8 @@ from typing import Optional
 
 CST = timezone(timedelta(hours=8))
 
-SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_HOST = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
+SMTP_PORT = int(os.environ.get("SMTP_PORT") or "587")
 
 
 def _build_html_body(articles: list[dict]) -> str:
