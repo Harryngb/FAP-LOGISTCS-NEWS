@@ -245,7 +245,41 @@ def fetch_news(
     relevant.sort(key=lambda a: a.get("date") or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
 
     print(f"  Relevant articles after filtering: {len(relevant)}")
-    return relevant[:max_articles]
+    articles = relevant[:max_articles]
+
+    # Translate titles and summaries to Chinese
+    print("  Translating to Chinese...")
+    _translate_articles(articles)
+    print("  Translation complete.")
+
+    # Generate Chinese summary
+    from translator import generate_summary
+    summary_text = generate_summary(articles)
+
+    return {
+        "summary": summary_text,
+        "articles": articles,
+    }
+
+
+def _translate_articles(articles: list[dict]) -> None:
+    """Translate article titles and summaries in-place."""
+    from translator import translate_batch
+
+    titles = [a["title"] for a in articles]
+    summaries = [a["summary"] for a in articles]
+
+    try:
+        translated_titles = translate_batch(titles)
+        translated_summaries = translate_batch(summaries)
+    except Exception:
+        return  # keep original
+
+    for i, a in enumerate(articles):
+        if i < len(translated_titles) and translated_titles[i]:
+            a["title"] = translated_titles[i]
+        if i < len(translated_summaries) and translated_summaries[i]:
+            a["summary"] = translated_summaries[i]
 
 
 def format_article(article: dict) -> dict:

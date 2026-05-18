@@ -47,12 +47,13 @@ def main():
     today = datetime.now(tz=CST).strftime("%Y-%m-%d")
 
     print(f"[{today}] Fetching logistics tech news...")
-    articles = fetch_news(
+    result = fetch_news(
         newsapi_key=args.newsapi_key or None,
         max_articles=args.max_articles,
     )
 
-    print(f"Found {len(articles)} relevant articles.")
+    summary = result["summary"]
+    articles = result["articles"]
 
     if not articles:
         print("No articles found. Skipping email.")
@@ -65,6 +66,7 @@ def main():
         print(f"DRY RUN - Would send digest with {len(formatted)} articles")
         print(f"To: {', '.join(recipients)}")
         print(f"{'=' * 60}")
+        print(f"\n【今日概览】\n{summary}\n")
         for i, a in enumerate(formatted[:10], 1):
             print(f"\n{i}. [{a['date']}] {a['title']}")
             print(f"   Source: {a['source']} | Companies: {', '.join(a['companies'][:3])}")
@@ -77,6 +79,7 @@ def main():
         password=args.password,
         recipients=recipients,
         articles=formatted,
+        summary=summary,
     )
 
     if success:

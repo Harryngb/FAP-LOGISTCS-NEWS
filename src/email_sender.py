@@ -12,10 +12,11 @@ SMTP_HOST = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
 SMTP_PORT = int(os.environ.get("SMTP_PORT") or "587")
 
 
-def _build_html_body(articles: list[dict]) -> str:
+def _build_html_body(articles: list[dict], summary: str = "") -> str:
     """Generate the HTML email body in Chinese."""
     today = datetime.now(tz=CST).strftime("%Y年%m月%d日")
     total = len(articles)
+    summary_html = summary or f"今日共监测到 <strong>{total}</strong> 条与全球领先物流IT供应商相关的新闻。"
 
     items_html = ""
     for i, a in enumerate(articles, 1):
@@ -66,8 +67,7 @@ def _build_html_body(articles: list[dict]) -> str:
     <tr>
         <td style="padding:16px 24px;background:#f8faff;border-bottom:1px solid #e8eaf6;">
             <div style="font-size:13px;color:#444;line-height:1.6;">
-                📊 今日摘要：共监测到 <strong>{total}</strong> 条与全球领先物流IT供应商相关的新闻。
-                涵盖运输管理、仓储自动化、供应链可视化、货运匹配等领域的最新动态。
+                {summary_html}
             </div>
         </td>
     </tr>
@@ -94,10 +94,12 @@ def _build_html_body(articles: list[dict]) -> str:
     return html
 
 
-def _build_text_body(articles: list[dict]) -> str:
+def _build_text_body(articles: list[dict], summary: str = "") -> str:
     """Plain text fallback."""
     today = datetime.now(tz=CST).strftime("%Y-%m-%d")
     lines = [f"物流科技早报 - {today}", f"共 {len(articles)} 条新闻", "=" * 40]
+    if summary:
+        lines.insert(1, f"\n【今日概览】\n{summary}\n")
     for a in articles:
         lines.append(f"\n[{a['date']}] {a['title']}")
         lines.append(f"来源: {a.get('source', '未知')}")
@@ -113,6 +115,7 @@ def send_email(
     password: str,
     recipients: list[str],
     articles: list[dict],
+    summary: str = "",
     smtp_host: str = SMTP_HOST,
     smtp_port: int = SMTP_PORT,
 ) -> bool:
@@ -129,8 +132,8 @@ def send_email(
     msg["From"] = sender
     msg["To"] = ", ".join(recipients)
 
-    msg.attach(MIMEText(_build_text_body(articles), "plain", "utf-8"))
-    msg.attach(MIMEText(_build_html_body(articles), "html", "utf-8"))
+    msg.attach(MIMEText(_build_text_body(articles, summary), "plain", "utf-8"))
+    msg.attach(MIMEText(_build_html_body(articles, summary), "html", "utf-8"))
 
     try:
         if smtp_port == 465:
